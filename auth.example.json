@@ -1,0 +1,7 @@
+{
+  "version": "1.0",
+  "note": "Web GUI 登录用户配置。首次启动若未配置 WEB_PASSWORD 且此文件不存在，程序会自动生成随机密码并写入 auth.json（sha256 哈希）。密码也可通过环境变量 WEB_PASSWORD 设置。支持 \"admin\": \"sha256:<hex>\" 形式存储哈希，避免明文。",
+  "users": {
+    "admin": "<CHANGE_ME>"
+  }
+}

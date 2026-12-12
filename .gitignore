@@ -1,0 +1,34 @@
+# ── 运行时私密文件（切勿提交）──
+config.json
+auth.json
+credentials.json
+.flask_secret
+.env
+
+# ── 运行时产物 ──
+logs/*
+history/*.json
+workspace/*/
+!logs/.gitkeep
+!history/.gitkeep
+!workspace/.gitkeep
+*.db
+*.sqlite3
+
+# ── Python ──
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# ── IDE / 系统 ──
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ── 打包产物 ──
+*.zip

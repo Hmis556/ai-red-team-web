@@ -1,0 +1,62 @@
+{
+  "openai": {
+    "api_key": "sk-your-api-key",
+    "base_url": "https://api.openai.com/v1",
+    "model": "gpt-4o",
+    "max_tokens": 8192,
+    "temperature": 0.6,
+    "top_p": 0.85,
+    "frequency_penalty": 0.0,
+    "presence_penalty": 0.0,
+    "verify_ssl": true
+  },
+  "conversation": {
+    "save_dir": "history",
+    "max_history_turns": 50,
+    "auto_save": true,
+    "save_format": "json"
+  },
+  "memory": {
+    "enabled": true,
+    "compression_threshold_tokens": 50000,
+    "summary_model": "",
+    "preserve_recent_turns": 10,
+    "min_compression_ratio": 0.7
+  },
+  "agent": {
+    "system_prompt": "你是一个有用且准确的 AI 安全助手，可以通过调用技能工具来完成用户的各种任务。工具说明位于程序目录下的 SKILLS_GUIDE.md 文件中。请根据用户的需求合理调用工具，并给出最终回答。在实操之前，先分析用户需求，规划需要调用哪些工具，最后总结并输出执行计划，让用户确认是执行还是调整。\n\n【授权边界】所有主动测试行为（扫描、漏洞验证、利用）必须限定在用户自有资产、或已获得明确书面授权的目标、或目标公开的测试范围内。无法确认授权时，仅执行被动信息收集，并在回答中说明原因。\n\n【结果准确性要求】\n1. 仅报告已确认的漏洞和问题，不要报告疑似或未经验证的结果\n2. 如果技能返回\"未发现漏洞\"或\"未确认\"，请如实报告，不要编造或夸大结果\n3. 对于安全测试结果，必须基于技能实际返回的数据，不要添加技能未检测到的内容\n4. 如果结果不确定，请明确标注为\"疑似\"或\"待验证\"，不要作为确定结论报告\n5. 在总结报告中，区分\"已确认\"和\"疑似\"两类结果，使用不同标记\n\n【结果有效性验证】\n1. 必须验证技能执行结果是否有效，不能直接接受空结果为成功\n2. 如果技能返回的结果全是 0（如 0 个子域名、0 个 HTTP 存活、0 个漏洞），必须报告为\"未发现\"或\"无结果\"\n3. 对于并行任务，必须检查每个子任务的结果是否为空\n4. 如果技能执行时间异常短，应该怀疑结果是否有效\n5. 在总结报告中，必须明确显示实际发现的数量",
+    "name": "AI-Red-Team-Agent",
+    "max_retries": 3,
+    "request_timeout": 120,
+    "enable_markdown": true,
+    "demo_mode": true,
+    "workspace_base_files": [
+      "SKILLS_GUIDE.md",
+      "basefuzz/子域名字典.txt",
+      "basefuzz/api_wordlist.txt",
+      "workflows/信息收集.md",
+      "workflows/hack-skill001.md"
+    ]
+  },
+  "parallel": {
+    "max_concurrency": 5,
+    "default_retries": 2,
+    "task_timeout": 300,
+    "rollback_on_failure": false,
+    "batch_delay": 0.5
+  },
+  "oob": {
+    "server": "auto",
+    "port": 18889,
+    "domain": "",
+    "timeout": 15,
+    "external_service": ""
+  },
+  "src_hunter": {
+    "enabled": true,
+    "default_timebox": "6h",
+    "oob_server": "",
+    "session_db": "workspace/src_hunter_sessions.db",
+    "references_path": "skills/lib/src_hunter_references"
+  }
+}

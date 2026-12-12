@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>红队AI Agent Framework v2.0 - Web</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛡️</text></svg>">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div id="app">
+        <!-- ========= 侧边栏切换按钮（浮动） ========= -->
+        <button id="sidebar-toggle" onclick="toggleSidebar()" title="切换侧边栏">☰</button>
+
+        <!-- ========= 侧边栏 ========= -->
+        <aside id="sidebar" class="sidebar-hidden">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">🛡️ AI Agent</div>
+                <div class="sidebar-subtitle">Web Console</div>
+            </div>
+
+            <!-- 会话管理 -->
+            <div class="sidebar-section">
+                <div class="ss-header" onclick="toggleSect('sess-sect')">📂 会话 <span class="ss-arrow">▾</span></div>
+                <div id="sess-sect" class="ss-body">
+                    <div class="ss-row"><select id="session-select" onchange="switchSession(this.value)" style="flex:1"></select><button class="ss-btn" onclick="refreshSessions()" title="刷新会话列表" style="padding:3px 6px;">🔄</button></div>
+                    <div class="ss-row" style="gap:4px;margin-top:4px;">
+                        <button class="ss-btn ss-btn-primary" onclick="showNewSessionDialog()" style="flex:1">➕ 新建</button>
+                        <button class="ss-btn ss-btn-danger" onclick="deleteSelectedSession()" title="删除会话">✕</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 状态 -->
+            <div class="sidebar-section">
+                <div class="ss-header" onclick="toggleSect('stat-sect')">📊 状态 <span class="ss-arrow">▾</span></div>
+                <div id="stat-sect" class="ss-body">
+                    <div class="ss-grid">
+                        <div class="ss-item"><span class="ss-lbl">模型</span><span class="ss-val" id="s-status-model" title="{{ model }}">{{ model[:18] }}</span></div>
+                        <div class="ss-item"><span class="ss-lbl">消息</span><span class="ss-val" id="s-status-msg">1</span></div>
+                        <div class="ss-item"><span class="ss-lbl">Tokens</span><span class="ss-val" id="s-status-tokens">0</span></div>
+                        <div class="ss-item"><span class="ss-lbl">技能</span><span class="ss-val">{{ skills|length }}</span></div>
+                        <div class="ss-item"><span class="ss-lbl">用户</span><span class="ss-val">{{ user }}</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 技能清单 -->
+            <div class="sidebar-section">
+                <div class="ss-header" onclick="toggleSect('skill-sect')">🔧 技能 <span class="ss-arrow">▾</span></div>
+                <div id="skill-sect" class="ss-body"><div class="ss-tags" id="s-skills-list"></div></div>
+            </div>
+
+            <!-- 文件浏览器 -->
+            <div class="sidebar-section" style="flex:1;min-height:0;display:flex;flex-direction:column;">
+                <div class="ss-header" onclick="toggleSect('file-sect')">📁 文件浏览 <span class="ss-arrow">▾</span></div>
+                <div id="file-sect" class="ss-body" style="flex:1;overflow-y:auto;">
+                    <div class="ss-row"><input id="file-path-input" class="ss-input" value="." placeholder="目录路径" onkeydown="if(event.key==='Enter')browseFiles(this.value)"><button class="ss-btn ss-btn-primary" onclick="browseFiles()" title="浏览">▶</button></div>
+                    <div class="ss-row" style="margin-top:4px;gap:3px;">
+                        <button class="ss-btn file-act-btn" onclick="showNewFileDialog()" title="新建文件" style="flex:1">📄 +文件</button>
+                        <button class="ss-btn file-act-btn" onclick="showNewFolderDialog()" title="新建文件夹" style="flex:1">📁 +文件夹</button>
+                        <button class="ss-btn file-act-btn btn-del" id="btn-delete-selected" onclick="deleteSelectedFile()" title="删除选中" style="display:none;">🗑️</button>
+                    </div>
+                    <div id="file-tree" class="file-tree"></div>
+                </div>
+            </div>
+
+            <!-- 底部按钮 -->
+            <div class="sidebar-footer">
+                <button class="ss-btn ss-btn-primary" onclick="saveConversation()" style="flex:1">💾 保存</button>
+                <button class="ss-btn" onclick="location.href='/logout'" style="flex:1">🚪 退出</button>
+            </div>
+        </aside>
+
+        <!-- ========= 主内容区 ========= -->
+        <div id="main-area">
+            <!-- 工具栏 -->
+            <div id="toolbar">
+                <div class="toolbar-left">
+                    <span class="toolbar-title">🛡️ 红队AI Agent Framework v2.0</span>
+                    <span class="toolbar-sep">|</span>
+                    <span class="toolbar-session">会话: <span id="current-session">{{ current_session }}</span></span>
+                </div>
+                <div class="toolbar-center">
+                    <button class="tb-btn" onclick="showNewSessionDialog()">➕ 新建</button>
+                    <button class="tb-btn" onclick="saveConversation()">💾 保存</button>
+                    <button class="tb-btn" onclick="clearMessages()">🗑️ 清空对话</button>
+                </div>
+                <div class="toolbar-right">
+                    <span id="connection-status" class="status-dot status-online">已连接</span>
+                    <span class="toolbar-user">👤 {{ user }}</span>
+                </div>
+            </div>
+
+            <!-- 四窗格 -->
+            <div id="panes-container">
+                <div class="pane" id="pane-conv">
+                    <div class="pane-titlebar">
+                        <span class="pane-title">💬 对话</span>
+                        <div class="pane-tools">
+                            <button class="pane-btn" onclick="clearMessages()" title="清空">🗑️</button>
+                        </div>
+                    </div>
+                    <div class="pane-body" id="messages-container">
+                        <div class="message system-msg">
+                            <div class="msg-avatar">🤖</div>
+                            <div class="msg-content">
+                                <div class="msg-header"><span class="msg-author">AI Agent</span><span class="msg-time">刚刚</span></div>
+                                <div class="msg-body"><p>欢迎使用 AI Agent Framework Web 控制台！</p><p>拥有 <strong>{{ skills|length }}</strong> 个技能。</p><p>输入 <code>/help</code> 查看系统命令。</p></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="loading-indicator" style="display:none;">
+                        <div class="loading-dots"><span></span><span></span><span></span></div>
+                        <span class="loading-text">AI 思考中...</span>
+                    </div>
+                </div>
+
+                <div class="pane" id="pane-log">
+                    <div class="pane-titlebar">
+                        <span class="pane-title">📋 日志</span>
+                        <div class="pane-tools"><button class="pane-btn" onclick="clearPane('log')" title="清空">🗑️</button></div>
+                    </div>
+                    <div class="pane-body" id="log-container"></div>
+                </div>
+
+                <div class="pane" id="pane-skills">
+                    <div class="pane-titlebar">
+                        <span class="pane-title">🔧 技能调用 ({{ skills|length }})</span>
+                        <div class="pane-tools"><button class="pane-btn" onclick="clearPane('skill')" title="清空">🗑️</button></div>
+                    </div>
+                    <div class="pane-body" id="skill-container"></div>
+                </div>
+
+                <div class="pane" id="pane-filenet">
+                    <div class="pane-titlebar">
+                        <span class="pane-title">🌐 网络 / 文件</span>
+                        <div class="pane-tools"><button class="pane-btn" onclick="clearPane('filenet')" title="清空">🗑️</button></div>
+                    </div>
+                    <div class="pane-body" id="filenet-container"></div>
+                </div>
+            </div>
+
+            <!-- 输入区域 -->
+            <div id="input-area">
+                <div id="input-wrapper">
+                    <textarea id="message-input" placeholder="输入消息... (Ctrl+Enter 发送, ↑↓ 历史, Esc 取消)" rows="3" autofocus></textarea>
+                    <div id="input-toolbar">
+                        <button id="send-btn" onclick="sendMessage()">▶ 发送</button>
+                        <button id="cancel-btn" onclick="cancelStream()" style="display:none;">⏹ 取消</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 状态栏 -->
+            <div id="statusbar">
+                <span id="statusbar-left">就绪 | Ctrl+Enter 发送 | ↑↓ 历史 | Esc 取消</span>
+                <span id="statusbar-right">模型: {{ model }} | 技能: {{ skills|length }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========= 文件预览弹窗 ========= -->
+    <div id="file-modal" class="modal-overlay" style="display:none;" onclick="closeFilePreview(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <span class="modal-title" id="modal-file-title">📄 文件名</span>
+                <div class="modal-header-actions">
+                    <button class="modal-edit-btn" id="modal-edit-btn" onclick="toggleFileEdit()" title="编辑文件">✏️ 编辑</button>
+                    <button class="modal-close" onclick="closeFilePreview()" title="关闭 (Esc)">✕</button>
+                </div>
+            </div>
+            <div class="modal-body" id="modal-file-body"></div>
+            <div class="modal-footer">
+                <span id="modal-file-info" class="modal-info"></span>
+                <div class="modal-footer-actions">
+                    <button class="modal-save-btn" id="modal-save-btn" onclick="saveFileEdit()" style="display:none;" title="保存修改 (Ctrl+S)">💾 保存</button>
+                    <button class="modal-close-btn" onclick="closeFilePreview()">关闭 (Esc)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SKILLS = {{ skills | tojson }};
+        const SESSIONS = {{ sessions | tojson }};
+        const CURRENT_SESSION = "{{ current_session }}";
+        const USER = "{{ user }}";
+        const DEMO_MODE = {{ demo_mode | tojson }};
+        const WORKSPACE = "{{ workspace }}";
+    </script>
+    <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+</body>
+</html>

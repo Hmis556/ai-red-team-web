@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent - 登录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
+            background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .login-container {
+            perspective: 1000px;
+        }
+        .login-card {
+            background: #1e1e2e;
+            border: 1px solid #313244;
+            border-radius: 16px;
+            padding: 48px 40px;
+            width: 400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.6s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .login-header {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+        .login-header .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+        .login-header h1 {
+            color: #cdd6f4;
+            font-size: 24px;
+            font-weight: 700;
+        }
+        .login-header p {
+            color: #6c7086;
+            font-size: 13px;
+            margin-top: 6px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            color: #a6adc8;
+            font-size: 13px;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            background: #313244;
+            border: 1px solid #45475a;
+            border-radius: 8px;
+            color: #cdd6f4;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+        .form-group input:focus {
+            border-color: #89b4fa;
+            box-shadow: 0 0 0 3px rgba(137, 180, 250, 0.15);
+        }
+        .form-group input::placeholder {
+            color: #585b70;
+        }
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background: #89b4fa;
+            color: #1e1e2e;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 8px;
+        }
+        .login-btn:hover {
+            background: #74c7ec;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(137, 180, 250, 0.3);
+        }
+        .login-btn:active {
+            transform: translateY(0);
+        }
+        .error-msg {
+            background: rgba(243, 139, 168, 0.15);
+            border: 1px solid #f38ba8;
+            color: #f38ba8;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 16px;
+            display: none;
+        }
+        .error-visible {
+            display: block;
+        }
+        .login-footer {
+            text-align: center;
+            margin-top: 24px;
+            color: #585b70;
+            font-size: 12px;
+        }
+        .login-footer span {
+            color: #6c7086;
+        }
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #1e1e2e;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .version-badge {
+            position: fixed;
+            bottom: 20px;
+            color: #585b70;
+            font-size: 12px;
+            text-align: center;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="icon">🛡️</div>
+                <h1>AI Agent Framework</h1>
+                <p>红队辅助智能体 · Web 控制台</p>
+            </div>
+
+            {% if error %}
+            <div class="error-msg error-visible">{{ error }}</div>
+            {% endif %}
+            <div id="error-container" class="error-msg"></div>
+
+            <form method="POST" action="{{ url_for('login_page') }}" id="login-form">
+                <div class="form-group">
+                    <label for="username">用户名</label>
+                    <input type="text" id="username" name="username"
+                           placeholder="请输入用户名" required autofocus
+                           autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" name="password"
+                           placeholder="请输入密码" required
+                           autocomplete="current-password">
+                </div>
+                <button type="submit" class="login-btn" id="login-btn">
+                    登 录
+                </button>
+            </form>
+
+            <div class="login-footer">
+                <span>默认账号: admin / admin123</span>
+            </div>
+        </div>
+    </div>
+    <div class="version-badge">AI Agent Framework v2.0 · Web Edition</div>
+
+    <script>
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            var btn = document.getElementById('login-btn');
+            btn.innerHTML = '<span class="loading-spinner"></span>登录中...';
+            btn.disabled = true;
+        });
+
+        // 回车键触发登录
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                var form = document.getElementById('login-form');
+                if (form) form.submit();
+            }
+        });
+    </script>
+</body>
+</html>
