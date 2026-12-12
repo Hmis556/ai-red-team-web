@@ -61,7 +61,6 @@ HARD_RULES = [
     ("JWT", re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")),
     ("Bearer 令牌", re.compile(r"Bearer\s+[A-Za-z0-9\-._~+/]{24,}=*")),
     ("国内手机号", re.compile(r"(?<![0-9])1[3-9]\d{9}(?![0-9])")),
-    ("私钥文件", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
 ]
 
 # ── 令牌专项规则：第三方语料目录也适用 ──
@@ -73,14 +72,21 @@ TOKEN_RULES = [
     ("AWS 会话令牌(JSON)", re.compile(r'"(?:Token|SessionToken)"\s*:\s*"[A-Za-z0-9/+=]{100,}"')),
     ("Salesforce 会话", re.compile(r"!(?:AQ|AR)[A-Za-z0-9._\-]{30,}")),
     ("GitHub 细粒度令牌", re.compile(r"github_pat_[A-Za-z0-9_]{40,}")),
+    ("GitHub 经典令牌", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}\b")),
+    ("Facebook 令牌", re.compile(r"\bEAA[A-Za-z0-9]{40,}\b")),
+    ("Google API Key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b")),
 ]
 
+# ── 私钥块（跨行校验：头部之后必须是 <REDACTED>）──
+# 语料允许保留 -----BEGIN/END ... PRIVATE KEY----- 头尾，但块体必须已脱敏；
+# JSON 文件中换行是转义的 \n，因此两种形态都接受。
+PEM_HEADER_RE = re.compile(r"-----BEGIN ([A-Z0-9 ]*PRIVATE KEY)-----")
+PEM_REDACTED_RE = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----(?:\\n|\s)*<REDACTED>")
+
 # ── 语料目录里的「仅提示」规则 ──
-# 公开披露报告里存在大量历史 PEM 块（多为演示/测试密钥，GitHub push protection 也未拦截），
-# 逐个替换会显著破坏报告可读性，因此只提示不阻断。
-CORPUS_SOFT_RULES = [
-    ("私钥块(语料)", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
-]
+# 目前语料中的 PEM 块已整体脱敏（块体为 <REDACTED>），由上面的「私钥内容」规则兜底，
+# 因此这里不保留仅提示项。
+CORPUS_SOFT_RULES = []
 
 # ── 软性规则：默认只提示（仅通用扫描时启用）──
 SOFT_RULES = [
@@ -112,6 +118,10 @@ def iter_files(root: Path):
         yield rel, path
 
 
+def _line_no(text: str, pos: int) -> int:
+    return text.count("\n", 0, pos) + 1
+
+
 def scan_text(text: str, token_only: bool = False):
     """返回 (硬性命中列表, 软性命中列表)"""
     hard, soft = [], []
@@ -121,16 +131,16 @@ def scan_text(text: str, token_only: bool = False):
             m = rule.search(line)
             if m:
                 hard.append((lineno, label, m.group(0)))
-        if token_only:
-            for label, rule in CORPUS_SOFT_RULES:
-                m = rule.search(line)
-                if m:
-                    soft.append((lineno, label, m.group(0)))
-        else:
-            for label, rule in SOFT_RULES:
-                m = rule.search(line)
-                if m:
-                    soft.append((lineno, label, m.group(0)))
+        for label, rule in (CORPUS_SOFT_RULES if token_only else SOFT_RULES):
+            m = rule.search(line)
+            if m:
+                soft.append((lineno, label, m.group(0)))
+
+    # 私钥块跨行校验：头部之后必须是 <REDACTED>
+    for m in PEM_HEADER_RE.finditer(text):
+        window = text[m.start():m.start() + 200]
+        if not PEM_REDACTED_RE.match(window):
+            hard.append((_line_no(text, m.start()), "私钥内容未脱敏", m.group(0)))
     return hard, soft
 
 

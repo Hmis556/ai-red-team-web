@@ -30,5 +30,5 @@
 - `workflows/备用禁止读取.md` 更名为 `workflows/red-team-agent.md`。
 - `ARL_API_Endpoints.md` 中的目标地址替换为占位符。
 - 清理未被引用的遗留前端文件与重复备份文件，去重内嵌的 src-hunter 语料副本（保留 `skills/lib/src_hunter_references/` 一份，含上游 MIT 许可与归属）。
-- 语料中公开披露报告内残留的历史令牌（npm `_authToken`、AWS 临时凭据 JSON、Salesforce 会话）替换为 `<REDACTED>`，以满足 GitHub push protection 要求；报告正文与结构不变。
-- `scripts/scan_secrets.py` 改为对第三方语料目录执行「令牌专项规则」，避免再次把真实令牌带进仓库。
+- 语料中公开披露报告内残留的历史令牌替换为 `<REDACTED>`，以满足 GitHub push protection 要求；报告正文与结构不变。覆盖类别：npm `_authToken`、AWS 临时凭据 JSON（AccessKeyId / SecretAccessKey / Token）、Salesforce 会话、Facebook Access Token、Google API Key、GitHub 令牌、PEM 私钥块（保留头尾标记，块体替换）。
+- `scripts/scan_secrets.py` 改为对第三方语料目录执行「令牌专项规则」，并把上述新增类别一并纳入，避免再次把真实令牌带进仓库。

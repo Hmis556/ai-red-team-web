@@ -31,7 +31,7 @@ tools/          MCP 工具索引
 未改动任何报告结构或正文叙述，仅有两处改动：
 
 1. 新增本说明与 `LICENSE-src-hunter`（原上游放在仓库根目录）。
-2. **令牌脱敏**：公开披露报告中残留的历史令牌（`_authToken=` 后的 npm 令牌、AWS 临时凭据 JSON 中的 `AccessKeyId` / `SecretAccessKey` / `Token`、Salesforce 会话 `!AQ…`）已替换为 `"<REDACTED>"`。原因是 GitHub push protection 会把这些字符串判定为真实密钥并拒绝推送。
+2. **令牌脱敏**：公开披露报告中残留的历史令牌已替换为 `"<REDACTED>"`，包括：npm `_authToken`、AWS 临时凭据 JSON 中的 `AccessKeyId` / `SecretAccessKey` / `Token`、Salesforce 会话 `!AQ…`、Facebook Access Token、Google API Key、GitHub 令牌，以及 PEM 私钥块（保留 `-----BEGIN/END … PRIVATE KEY-----` 头尾，仅替换块体）。原因是 GitHub push protection 会把这些字符串判定为真实密钥并拒绝推送。
 
 被替换的字符串均为上游语料中的历史示例或已失效凭据，不影响 playbook 的可读性与方法论价值；如果你需要完整原始数据，请直接取上游仓库对应版本。
 
